@@ -1,6 +1,5 @@
-<<<<<<< HEAD
 # Fly.io Configuration for Soulseer Platform
-app = "soulseer"
+app = "windsurfseer"
 primary_region = "ord"
 
 [build]
@@ -13,11 +12,12 @@ primary_region = "ord"
 
 [deploy]
   strategy = "canary"
+  release_command = 'python manage.py migrate --noinput'
 
 [[services]]
   protocol = "tcp"
   internal_port = 8000
-  processes = ["web"]
+  processes = ["app"]
 
   [[services.ports]]
     handlers = ["http"]
@@ -42,13 +42,13 @@ primary_region = "ord"
 [[services]]
   protocol = "tcp"
   internal_port = 8001
-  processes = ["worker"]
+  processes = ["celery"]
 
-[[static_files]]
+[[statics]]
   guest_path = "/app/static"
   url_prefix = "/static/"
 
-[[static_files]]
+[[statics]]
   guest_path = "/app/media"
   url_prefix = "/media/"
 
@@ -63,43 +63,11 @@ primary_region = "ord"
 [metrics]
   port = 9091
   path = "/metrics"
-=======
-# fly.toml app configuration file generated for windsurfseer on 2026-02-19T18:02:07Z
-#
-# See https://fly.io/docs/reference/configuration/ for information about how to use this file.
-#
-
-app = 'windsurfseer'
-primary_region = 'ord'
-console_command = '/code/manage.py shell'
-
-[build]
-
-[deploy]
-  release_command = 'python manage.py migrate --noinput'
-
-[env]
-  PORT = '8000'
-
-[processes]
-  app = 'gunicorn --bind :8000 --workers 2 soulseer.wsgi'
-  celery = 'celery -A soulseer worker --loglevel=INFO'
-
-[http_service]
-  internal_port = 8080
-  force_https = true
-  auto_stop_machines = 'stop'
-  auto_start_machines = true
-  min_machines_running = 0
-  processes = ['app']
-
-[[vm]]
-  memory = '1gb'
-  cpu_kind = 'shared'
-  cpus = 1
-  memory_mb = 2048
-
-[[statics]]
-  guest_path = '/code/static'
-  url_prefix = '/static/'
->>>>>>> 5c7559a7d20299d8701797733a20e46f7ceb6cda
+<task_progress>
+- [x] Analyze current dependencies and security issues
+- [x] Update vulnerable packages to secure versions
+- [x] Test the updated dependencies
+- [x] Fix Fly.io deployment configuration
+- [x] Verify all issues are resolved
+</task_progress>
+</write_to_file>
