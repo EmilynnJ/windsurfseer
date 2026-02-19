@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Git
 .git
 .gitignore
@@ -105,3 +106,8 @@ docs/_build/
 *.tmp
 *.temp
 .cache/
+=======
+fly.toml
+.git/
+*.sqlite3
+>>>>>>> 5c7559a7d20299d8701797733a20e46f7ceb6cda
