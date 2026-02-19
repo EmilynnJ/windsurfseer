@@ -96,6 +96,10 @@ STATIC_ROOT = '/app/staticfiles'
 MEDIA_URL = '/media/'
 DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
 
+# Ensure logs directory exists before setting up logging
+import os
+os.makedirs('/app/logs', exist_ok=True)
+
 # Logging configuration for Fly.io
 LOGGING = {
     'version': 1,
@@ -116,8 +120,10 @@ LOGGING = {
             'formatter': 'verbose',
         },
         'file': {
-            'class': 'logging.FileHandler',
+            'class': 'logging.handlers.RotatingFileHandler',
             'filename': '/app/logs/soulseer.log',
+            'maxBytes': 1024*1024*10,  # 10MB
+            'backupCount': 5,
             'formatter': 'verbose',
         },
     },

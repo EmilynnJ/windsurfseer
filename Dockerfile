@@ -22,6 +22,10 @@ RUN set -ex && \
     rm -rf /root/.cache/
 COPY . /code
 
+# Create logs directory to prevent error during collectstatic
+RUN mkdir -p /app/logs
+RUN touch /app/logs/soulseer.log
+
 ENV SECRET_KEY "z099RWLuSPi8I8dmGtn7XrX1RTCijomh2cKBidZXTFq48naeTX"
 RUN python manage.py collectstatic --noinput
 
