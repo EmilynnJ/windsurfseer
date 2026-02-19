@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+
+{% block title %}Find Spiritual Readers - SoulSeer{% endblock %}
+
+{% block content %}
+<!-- Header Section -->
+<section class="py-16 bg-black/50">
+    <div class="max-w-7xl mx-auto px-4 text-center">
+        <h1 class="font-heading text-4xl md:text-5xl mb-6 text-pink-400">
+            Find Your Spiritual Guide
+        </h1>
+        <p class="font-body text-xl text-white mb-8">
+            Connect with gifted readers who provide authentic, heart-centered guidance
+        </p>
+    </div>
+</section>
+
+<!-- Filters Section -->
+<section class="py-8 bg-black/30 border-b border-pink-500/20">
+    <div class="max-w-7xl mx-auto px-4">
+        <form id="reader-filters" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Specialty</label>
+                <select name="specialty" class="w-full px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                    <option value="">All Specialties</option>
+                    <option value="tarot">Tarot Reading</option>
+                    <option value="astrology">Astrology</option>
+                    <option value="psychic">Psychic Reading</option>
+                    <option value="mediumship">Mediumship</option>
+                    <option value="numerology">Numerology</option>
+                    <option value="crystal">Crystal Healing</option>
+                    <option value="reiki">Reiki</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Session Type</label>
+                <select name="session_type" class="w-full px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                    <option value="">All Types</option>
+                    <option value="text">Text</option>
+                    <option value="voice">Voice</option>
+                    <option value="video">Video</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Min Rating</label>
+                <select name="min_rating" class="w-full px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                    <option value="">Any Rating</option>
+                    <option value="4">4+ Stars</option>
+                    <option value="4.5">4.5+ Stars</option>
+                    <option value="5">5 Stars</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Price Range</label>
+                <select name="price_range" class="w-full px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                    <option value="">Any Price</option>
+                    <option value="0-5">$0 - $5/min</option>
+                    <option value="5-10">$5 - $10/min</option>
+                    <option value="10-20">$10 - $20/min</option>
+                    <option value="20+">$20+/min</option>
+                </select>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Readers Grid -->
+<section class="py-16 bg-black/30">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="font-heading text-3xl text-pink-400">
+                Available Readers
+            </h2>
+            <div class="text-gray-400">
+                <span id="reader-count">Loading...</span> readers found
+            </div>
+        </div>
+        
+        <div id="readers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Readers will be loaded via HTMX -->
+            <div class="col-span-full text-center text-gray-400">Loading readers...</div>
+        </div>
+        
+        <!-- Pagination -->
+        <div id="pagination" class="flex justify-center items-center space-x-4 mt-12">
+            <!-- Pagination will be loaded via HTMX -->
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentPage = 1;
+    let filters = {};
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load initial readers
+        loadReaders();
+        
+        // Setup filter listeners
+        const filterForm = document.getElementById('reader-filters');
+        filterForm.addEventListener('change', function() {
+            currentPage = 1;
+            updateFilters();
+            loadReaders();
+        });
+    });
+    
+    function updateFilters() {
+        const formData = new FormData(document.getElementById('reader-filters'));
+        filters = {};
+        for (let [key, value] of formData.entries()) {
+            if (value) {
+                filters[key] = value;
+            }
+        }
+    }
+    
+    function loadReaders() {
+        const params = new URLSearchParams({
+            page: currentPage,
+            ...filters
+        });
+        
+        fetch(`/api/auth/readers/?${params.toString()}`)
+            .then(response => response.json())
+            .then(data => {
+                updateReadersGrid(data.readers);
+                updatePagination(data.pagination);
+                updateReaderCount(data.count);
+            })
+            .catch(error => {
+                console.error('Error loading readers:', error);
+                document.getElementById('readers-grid').innerHTML = 
+                    '<div class="col-span-full text-center text-red-400">Error loading readers</div>';
+            });
+    }
+    
+    function updateReadersGrid(readers) {
+        const grid = document.getElementById('readers-grid');
+        
+        if (readers.length === 0) {
+            grid.innerHTML = `
+                <div class="col-span-full text-center text-gray-400">
+                    <div class="mb-4">
+                        <svg class="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0L9 10.343l7.071 7.071a1 1 0 001.414-1.414L10.414 8.828a1 1 0 00-1.414 0L2 15.828a1 1 0 101.414 1.414L8.828 10.172a4 4 0 010-5.656z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-heading text-2xl mb-4 text-pink-400">No Readers Found</h3>
+                    <p class="text-gray-400">Try adjusting your filters or check back later.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        grid.innerHTML = readers.map(reader => `
+            <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6 hover:border-pink-500/40 transition-all">
+                <div class="text-center">
+                    ${reader.profile_image ? 
+                        `<img src="${reader.profile_image}" alt="${reader.display_name}" class="w-24 h-24 rounded-full mx-auto mb-4">` :
+                        `<div class="w-24 h-24 bg-gradient-to-r from-pink-500 to-gold-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                            <span class="text-white text-3xl">${reader.display_name[0]}</span>
+                        </div>`
+                    }
+                    
+                    <h3 class="font-heading text-2xl mb-2 text-gold-400">${reader.display_name}</h3>
+                    
+                    <div class="flex justify-center items-center space-x-2 mb-3">
+                        ${reader.avg_rating ? 
+                            `<span class="text-gold-400">★ ${reader.avg_rating}</span>` : 
+                            '<span class="text-gray-500">New Reader</span>'
+                        }
+                        ${reader.review_count ? 
+                            `<span class="text-gray-400">• ${reader.review_count} reviews</span>` : ''
+                        }
+                    </div>
+                    
+                    <p class="text-gray-300 mb-4 line-clamp-3">${reader.bio}</p>
+                    
+                    <div class="flex flex-wrap justify-center gap-2 mb-4">
+                        ${reader.specialties ? reader.specialties.map(specialty => 
+                            `<span class="bg-pink-500/20 text-pink-400 px-2 py-1 rounded-full text-xs">${specialty}</span>`
+                        ).join('') : ''}
+                    </div>
+                    
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="text-center">
+                            <span class="text-gray-400 text-sm">Text</span>
+                            <span class="text-gold-400 block">$${reader.text_rate}/min</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-gray-400 text-sm">Voice</span>
+                            <span class="text-gold-400 block">$${reader.voice_rate}/min</span>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-gray-400 text-sm">Video</span>
+                            <span class="text-gold-400 block">$${reader.video_rate}/min</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <a href="/readers/${reader.id}/" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-all text-center">
+                            View Profile
+                        </a>
+                        ${reader.is_available ? 
+                            `<button onclick="startSession('${reader.id}')" class="flex-1 bg-gold-500 hover:bg-gold-600 text-black px-4 py-2 rounded-lg transition-all">
+                                Start Session
+                            </button>` :
+                            `<button disabled class="flex-1 bg-gray-600 text-gray-400 px-4 py-2 rounded-lg cursor-not-allowed">
+                                Unavailable
+                            </button>`
+                        }
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function updatePagination(pagination) {
+        const container = document.getElementById('pagination');
+        
+        if (!pagination || pagination.total_pages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+        
+        let paginationHTML = '';
+        
+        // Previous button
+        if (pagination.has_previous) {
+            paginationHTML += `
+                <button onclick="changePage(${pagination.previous_page_number})" 
+                        class="px-4 py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg transition-all">
+                    Previous
+                </button>
+            `;
+        }
+        
+        // Page numbers
+        for (let i = 1; i <= pagination.total_pages; i++) {
+            if (i === pagination.page_number) {
+                paginationHTML += `
+                    <span class="px-4 py-2 bg-pink-500 text-white rounded-lg">${i}</span>
+                `;
+            } else {
+                paginationHTML += `
+                    <button onclick="changePage(${i})" 
+                            class="px-4 py-2 bg-black/50 hover:bg-pink-500/20 text-white rounded-lg transition-all">
+                        ${i}
+                    </button>
+                `;
+            }
+        }
+        
+        // Next button
+        if (pagination.has_next) {
+            paginationHTML += `
+                <button onclick="changePage(${pagination.next_page_number})" 
+                        class="px-4 py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg transition-all">
+                    Next
+                </button>
+            `;
+        }
+        
+        container.innerHTML = paginationHTML;
+    }
+    
+    function updateReaderCount(count) {
+        document.getElementById('reader-count').textContent = count;
+    }
+    
+    function changePage(page) {
+        currentPage = page;
+        loadReaders();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    function startSession(readerId) {
+        window.location.href = '/sessions/create/?reader=' + readerId;
+    }
+</script>
+
+<script>
+    // Handle non-authenticated users
+    {% if not user.is_authenticated %}
+    function startSession(readerId) {
+        showNotification('Please login to start a session', 'warning');
+        window.location.href = '/login/';
+    }
+    {% endif %}
+</script>
+{% endblock %}

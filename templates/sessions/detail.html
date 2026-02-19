@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+
+{% block title %}Session Details - SoulSeer{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Session Header -->
+    <div class="bg-black/30 border border-pink-500/20 rounded-xl p-8 mb-8">
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h1 class="font-heading text-3xl text-pink-400 mb-2">Session #{{ session.id|truncatechars:8 }}</h1>
+                <div class="flex items-center space-x-4">
+                    <span class="px-3 py-1 rounded-full text-sm font-medium
+                        {% if session.status == 'created' %}bg-gray-500 text-white
+                        {% elif session.status == 'waiting' %}bg-yellow-500 text-white
+                        {% elif session.status == 'active' %}bg-green-500 text-white
+                        {% elif session.status == 'paused' %}bg-orange-500 text-white
+                        {% elif session.status == 'ended' %}bg-blue-500 text-white
+                        {% elif session.status == 'cancelled' %}bg-red-500 text-white
+                        {% else %}bg-gray-500 text-white{% endif %}">
+                        {{ session.get_status_display }}
+                    </span>
+                    <span class="text-gray-400">•</span>
+                    <span class="text-gray-400">{{ session.session_type|title }} Session</span>
+                    <span class="text-gray-400">•</span>
+                    <span class="text-gold-400">${{ session.rate_per_minute }}/min</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-gray-400 text-sm">Started</p>
+                <p class="text-white font-medium">{{ session.created_at|date:"M d, Y H:i" }}</p>
+            </div>
+        </div>
+        
+        <!-- Participants -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-400">Client:</span>
+                <div class="flex items-center space-x-2">
+                    {% if session.client.profile_image %}
+                        <img src="{{ session.client.profile_image }}" alt="{{ session.client.first_name }}" 
+                             class="w-10 h-10 rounded-full">
+                    {% else %}
+                        <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center">
+                            <span class="text-white text-sm">{{ session.client.first_name.0|default:u }}</span>
+                        </div>
+                    {% endif %}
+                    <span class="text-white">{{ session.client.first_name }} {{ session.client.last_name }}</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-400">Reader:</span>
+                <div class="flex items-center space-x-2">
+                    {% if session.reader.user.profile_image %}
+                        <img src="{{ session.reader.user.profile_image }}" alt="{{ session.reader.display_name }}" 
+                             class="w-10 h-10 rounded-full">
+                    {% else %}
+                        <div class="w-10 h-10 bg-gradient-to-r from-pink-500 to-gold-500 rounded-full flex items-center justify-center">
+                            <span class="text-white text-sm">{{ session.reader.display_name[0] }}</span>
+                        </div>
+                    {% endif %}
+                    <span class="text-white">{{ session.reader.display_name }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Session Controls -->
+    {% if session.status in ['created', 'waiting', 'active', 'paused'] %}
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-8 mb-8">
+            <h2 class="font-heading text-2xl text-gold-400 mb-6">Session Controls</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Client Controls -->
+                {% if user == session.client %}
+                    <div>
+                        <h3 class="text-lg font-semibold text-white mb-4">Your Controls</h3>
+                        <div class="space-y-3">
+                            {% if session.status == 'created' or session.status == 'waiting' %}
+                                <button onclick="startSession()" id="startBtn"
+                                        class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    Start Session
+                                </button>
+                            {% elif session.status == 'active' %}
+                                <button onclick="pauseSession()" id="pauseBtn"
+                                        class="w-full bg-orange-500 hover:bg-orange-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    Pause Session
+                                </button>
+                                <button onclick="endSession()" id="endBtn"
+                                        class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    End Session
+                                </button>
+                            {% elif session.status == 'paused' %}
+                                <button onclick="resumeSession()" id="resumeBtn"
+                                        class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    Resume Session
+                                </button>
+                                <button onclick="endSession()" id="endBtn"
+                                        class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    End Session
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <!-- Reader Controls -->
+                {% if user == session.reader %}
+                    <div>
+                        <h3 class="text-lg font-semibold text-white mb-4">Reader Panel</h3>
+                        <div class="space-y-3">
+                            {% if session.status == 'active' %}
+                                <button onclick="endSession()" id="readerEndBtn"
+                                        class="w-full bg-red-500 hover:bg-red-600 text-white px-4 py-3 rounded-lg transition-all">
+                                    End Session
+                                </button>
+                            {% endif %}
+                            <div class="bg-black/20 rounded-lg p-4">
+                                <p class="text-gray-400 text-sm mb-2">Session Info</p>
+                                <div class="space-y-1 text-sm">
+                                    <p>Channel: <span class="text-gold-400 font-mono">{{ session.agora_channel_name }}</span></p>
+                                    <p>Rate: <span class="text-gold-400">${{ session.rate_per_minute }}/min</span></p>
+                                    {% if session.started_at %}
+                                        <p>Duration: <span class="text-gold-400">{{ session.billed_minutes|default:"0" }} minutes</span></p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+    
+    <!-- Active Session Interface -->
+    {% if session.status == 'active' %}
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-8 mb-8">
+            <h2 class="font-heading text-2xl text-gold-400 mb-6">Live Session</h2>
+            
+            <!-- Video/Audio Container -->
+            <div id="sessionContainer" class="bg-black rounded-lg aspect-video mb-6 flex items-center justify-center">
+                <div id="localVideo" class="w-full h-full rounded-lg"></div>
+                <div id="remoteVideo" class="absolute inset-0 w-full h-full rounded-lg"></div>
+            </div>
+            
+            <!-- Session Info Bar -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-black/20 rounded-lg p-4 text-center">
+                    <p class="text-gray-400 text-sm mb-1">Duration</p>
+                    <p class="text-2xl font-bold text-gold-400" id="sessionDuration">0:00</p>
+                </div>
+                <div class="bg-black/20 rounded-lg p-4 text-center">
+                    <p class="text-gray-400 text-sm mb-1">Cost So Far</p>
+                    <p class="text-2xl font-bold text-pink-400" id="sessionCost">$0.00</p>
+                </div>
+                <div class="bg-black/20 rounded-lg p-4 text-center">
+                    <p class="text-gray-400 text-sm mb-1">Your Balance</p>
+                    <p class="text-2xl font-bold text-gold-400" id="currentBalance">${{ wallet.balance|floatformat:2 }}</p>
+                </div>
+            </div>
+            
+            <!-- Chat Area (for text sessions) -->
+            {% if session.session_type == 'text' %}
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-white mb-4">Chat</h3>
+                    <div id="chatMessages" class="bg-black/20 rounded-lg p-4 h-64 overflow-y-auto mb-4">
+                        <!-- Messages will be loaded here -->
+                    </div>
+                    <div class="flex space-x-2">
+                        <input type="text" id="messageInput" placeholder="Type your message..."
+                               class="flex-1 px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500">
+                        <button onclick="sendMessage()" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-all">
+                            Send
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    
+    <!-- Session Events -->
+    <div class="bg-black/30 border border-pink-500/20 rounded-xl p-8">
+        <h2 class="font-heading text-2xl text-gold-400 mb-6">Session History</h2>
+        <div class="space-y-4">
+            {% for event in events %}
+                <div class="flex justify-between items-center py-3 border-b border-pink-500/10">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center
+                            {% if event.event_type == 'created' %}bg-blue-500/20
+                            {% elif event.event_type == 'started' %}bg-green-500/20
+                            {% elif event.event_type == 'ended' %}bg-red-500/20
+                            {% elif event.event_type == 'paused' %}bg-orange-500/20
+                            {% elif event.event_type == 'resumed' %}bg-green-500/20
+                            {% elif event.event_type == 'billing_tick' %}bg-gold-500/20
+                            {% else %}bg-gray-500/20{% endif %}">
+                            {% if event.event_type == 'created' %}
+                                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            {% elif event.event_type == 'started' %}
+                                <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197 2.132a1 1 0 00.555.832V12a1 1 0 00-.555-.832L10.555 9.168a1 1 0 00-1.11 0L4 12.832V17.5a1 1 0 001.555.832l3.197 2.132a1 1 0 00.555-.832V12a1 1 0 00-.555-.832z"></path>
+                                </svg>
+                            {% elif event.event_type == 'ended' %}
+                                <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            {% elif event.event_type == 'paused' %}
+                                <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            {% elif event.event_type == 'resumed' %}
+                                <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197 2.132a1 1 0 00.555.832V12a1 1 0 00-.555-.832L10.555 9.168a1 1 0 00-1.11 0L4 12.832V17.5a1 1 0 001.555.832l3.197 2.132a1 1 0 00.555-.832V12a1 1 0 00-.555-.832z"></path>
+                                </svg>
+                            {% elif event.event_type == 'billing_tick' %}
+                                <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                                </svg>
+                            {% else %}
+                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M9 9h.01M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502.817l-2.178-1.085a1 1 0 00-.695.012L3 13a1 1 0 01-.695-.012L.877 11.903a1 1 0 00-.502-.817L1.873 6.593A1 1 0 012.82 5H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V7a2 2 0 00-2-2h-1.82z"></path>
+                                </svg>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <p class="text-white font-medium">{{ event.get_event_type_display }}</p>
+                            <p class="text-gray-400 text-sm">{{ event.description }}</p>
+                            <p class="text-gray-500 text-xs">{{ event.timestamp|date:"M d, Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <p>No session events yet</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let sessionTimer = null;
+    let startTime = null;
+    let agoraClient = null;
+    let localStream = null;
+    let remoteStream = null;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if session.status == 'active' %}
+            initializeSession();
+        {% endif %}
+    });
+    
+    function initializeSession() {
+        startTime = new Date();
+        startSessionTimer();
+        
+        {% if session.session_type != 'text' %}
+            initializeAgora();
+        {% endif %}
+        
+        // Start billing tick
+        startBillingTick();
+    }
+    
+    function startSessionTimer() {
+        sessionTimer = setInterval(updateSessionDuration, 1000);
+    }
+    
+    function updateSessionDuration() {
+        if (!startTime) return;
+        
+        const now = new Date();
+        const duration = Math.floor((now - startTime) / 1000);
+        const minutes = Math.floor(duration / 60);
+        const seconds = duration % 60;
+        
+        document.getElementById('sessionDuration').textContent = 
+            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+        // Update cost
+        const cost = (minutes + (seconds > 0 ? 1 : 0)) * {{ session.rate_per_minute }};
+        document.getElementById('sessionCost').textContent = `$${cost.toFixed(2)}`;
+    }
+    
+    function initializeAgora() {
+        // Initialize Agora client
+        agoraClient = AgoraRTC.createClient({
+            mode: 'rtc',
+            codec: 'vp8'
+        });
+        
+        // Join channel
+        agoraClient.init(function() {
+            agoraClient.join('{{ session.agora_token }}', '{{ session.agora_channel_name }}', function(uid) {
+                // Create local stream
+                localStream = AgoraRTC.createStream({
+                    audio: {% if session.session_type == 'voice' or session.session_type == 'video' %}true{% else %}false{% endif %},
+                    video: {% if session.session_type == 'video' %}true{% else %}false{% endif %}
+                });
+                
+                // Publish local stream
+                localStream.init(function() {
+                    localStream.play('localVideo');
+                    agoraClient.publish(localStream);
+                });
+            });
+        });
+        
+        // Handle remote streams
+        agoraClient.on('stream-added', function(evt) {
+            remoteStream = evt.stream;
+            remoteStream.play('remoteVideo');
+        });
+        
+        agoraClient.on('stream-removed', function(evt) {
+            const stream = evt.stream;
+            stream.stop();
+            if (remoteStream === stream) {
+                remoteStream = null;
+            }
+        });
+    }
+    
+    function startBillingTick() {
+        setInterval(function() {
+            fetch(`/api/sessions/{{ session.id }}/billing-tick/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    if (data.auto_paused) {
+                        showNotification('Session paused due to insufficient funds', 'warning');
+                        location.reload();
+                    } else {
+                        showNotification(data.error, 'error');
+                    }
+                } else {
+                    // Update balance display
+                    document.getElementById('currentBalance').textContent = 
+                        `$${data.client_balance.toFixed(2)}`;
+                }
+            })
+            .catch(error => {
+                console.error('Billing tick error:', error);
+            });
+        }, 60000); // Every minute
+    }
+    
+    function startSession() {
+        fetch(`/api/sessions/{{ session.id }}/start/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Session started!', 'success');
+                location.reload();
+            } else {
+                showNotification(data.error, 'error');
+            }
+        });
+    }
+    
+    function pauseSession() {
+        fetch(`/api/sessions/{{ session.id }}/pause/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Session paused', 'info');
+                location.reload();
+            } else {
+                showNotification(data.error, 'error');
+            }
+        });
+    }
+    
+    function resumeSession() {
+        fetch(`/api/sessions/{{ session.id }}/resume/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Session resumed', 'success');
+                location.reload();
+            } else {
+                showNotification(data.error, 'error');
+            }
+        });
+    }
+    
+    function endSession() {
+        if (confirm('Are you sure you want to end this session?')) {
+            fetch(`/api/sessions/{{ session.id }}/end/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Session ended', 'info');
+                    location.reload();
+                } else {
+                    showNotification(data.error, 'error');
+                }
+            });
+        }
+    }
+    
+    function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const message = input.value.trim();
+        
+        if (!message) return;
+        
+        // Send message via WebSocket or API
+        // This would integrate with Agora RTM or WebSocket
+        
+        input.value = '';
+    }
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

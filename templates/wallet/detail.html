@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}My Wallet - SoulSeer{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="font-heading text-4xl text-pink-400 mb-4">My Wallet</h1>
+        <p class="text-gray-300">Manage your funds and view transaction history</p>
+    </div>
+    
+    <!-- Balance Card -->
+    <div class="bg-gradient-to-r from-pink-500/20 to-gold-500/20 border border-pink-500/30 rounded-xl p-8 mb-8">
+        <div class="flex justify-between items-center">
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-2">Available Balance</h2>
+                <p class="text-5xl font-bold text-gold-400">${{ available_balance|floatformat:2 }}</p>
+            </div>
+            <div class="text-right">
+                <button onclick="showAddFundsModal()" class="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg transition-all mb-2">
+                    Add Funds
+                </button>
+                <br>
+                <a href="{% url 'wallet:withdraw' %}" class="inline-block border border-pink-500 text-pink-400 hover:bg-pink-500/20 px-6 py-3 rounded-lg transition-all">
+                    Withdraw
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6">
+            <h3 class="text-lg font-semibold text-gold-400 mb-2">Total Spent</h3>
+            <p class="text-2xl font-bold text-white">${{ wallet.total_spent|floatformat:2|default:"0.00" }}</p>
+        </div>
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6">
+            <h3 class="text-lg font-semibold text-gold-400 mb-2">Total Earned</h3>
+            <p class="text-2xl font-bold text-white">${{ wallet.total_earned|floatformat:2|default:"0.00" }}</p>
+        </div>
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6">
+            <h3 class="text-lg font-semibold text-gold-400 mb-2">Pending Payouts</h3>
+            <p class="text-2xl font-bold text-white">${{ pending_payouts_total|floatformat:2|default:"0.00" }}</p>
+        </div>
+    </div>
+    
+    <!-- Recent Transactions -->
+    <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6 mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-pink-400">Recent Transactions</h2>
+            <a href="{% url 'wallet:transactions' %}" class="text-pink-400 hover:text-pink-300 transition-colors">
+                View All →
+            </a>
+        </div>
+        
+        <div class="space-y-4">
+            {% for transaction in recent_transactions %}
+                <div class="flex justify-between items-center py-3 border-b border-pink-500/10">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center
+                            {% if transaction.transaction_type == 'top_up' %}bg-green-500/20
+                            {% elif transaction.transaction_type == 'session_charge' %}bg-red-500/20
+                            {% elif transaction.transaction_type == 'session_earnings' %}bg-gold-500/20
+                            {% elif transaction.transaction_type == 'gift_sent' %}bg-pink-500/20
+                            {% elif transaction.transaction_type == 'gift_received' %}bg-purple-500/20
+                            {% else %}bg-gray-500/20{% endif %}">
+                            {% if transaction.transaction_type == 'top_up' %}
+                                <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                            {% elif transaction.transaction_type == 'session_charge' %}
+                                <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                                </svg>
+                            {% elif transaction.transaction_type == 'session_earnings' %}
+                                <svg class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                                </svg>
+                            {% elif transaction.transaction_type == 'gift_sent' %}
+                                <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                </svg>
+                            {% elif transaction.transaction_type == 'gift_received' %}
+                                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path>
+                                </svg>
+                            {% else %}
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <p class="text-white font-medium">{{ transaction.get_transaction_type_display }}</p>
+                            <p class="text-gray-400 text-sm">{{ transaction.description }}</p>
+                            <p class="text-gray-500 text-xs">{{ transaction.created_at|date:"M d, Y H:i" }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-lg font-bold
+                            {% if transaction.transaction_type == 'top_up' or transaction.transaction_type == 'session_earnings' or transaction.transaction_type == 'gift_received' %}text-green-400
+                            {% else %}text-red-400{% endif %}">
+                            {% if transaction.transaction_type == 'top_up' or transaction.transaction_type == 'session_earnings' or transaction.transaction_type == 'gift_received' %}+{% endif %}
+                            ${{ transaction.amount|floatformat:2 }}
+                        </p>
+                        <p class="text-gray-400 text-sm">Balance: ${{ transaction.balance_after|floatformat:2 }}</p>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="text-center text-gray-400 py-8">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <p>No transactions yet</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Pending Payouts (for readers) -->
+    {% if pending_payouts %}
+        <div class="bg-black/30 border border-pink-500/20 rounded-xl p-6">
+            <h2 class="text-2xl font-bold text-pink-400 mb-6">Pending Payouts</h2>
+            <div class="space-y-4">
+                {% for payout in pending_payouts %}
+                    <div class="flex justify-between items-center py-3 border-b border-pink-500/10">
+                        <div>
+                            <p class="text-white font-medium">Payout #{{ payout.id }}</p>
+                            <p class="text-gray-400 text-sm">
+                                {{ payout.period_start|date:"M d" }} - {{ payout.period_end|date:"M d, Y" }}
+                            </p>
+                            <p class="text-gray-500 text-xs">Status: {{ payout.get_status_display }}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-bold text-gold-400">${{ payout.amount|floatformat:2 }}</p>
+                            {% if payout.status == 'pending' %}
+                                <p class="text-gray-400 text-sm">Processing...</p>
+                            {% elif payout.status == 'processing' %}
+                                <p class="text-blue-400 text-sm">In Transit</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Add Funds Modal -->
+<div id="addFundsModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 flex items-center justify-center">
+    <div class="bg-black/90 border border-pink-500/20 rounded-xl p-8 max-w-md w-full mx-4">
+        <h3 class="font-heading text-2xl text-pink-400 mb-6">Add Funds</h3>
+        
+        <form id="addFundsForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-2">Amount</label>
+                <input type="number" name="amount" min="5" max="1000" step="0.01" required
+                       class="w-full px-3 py-2 bg-black/50 border border-pink-500/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-pink-500"
+                       placeholder="Enter amount ($5.00 - $1000.00)">
+                <p class="text-gray-400 text-xs mt-1">Minimum: $5.00, Maximum: $1000.00</p>
+            </div>
+            
+            <div class="flex space-x-4">
+                <button type="submit" class="flex-1 bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-all">
+                    Add Funds
+                </button>
+                <button type="button" onclick="hideAddFundsModal()" class="flex-1 border border-pink-500 text-pink-400 hover:bg-pink-500/20 px-4 py-2 rounded-lg transition-all">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function showAddFundsModal() {
+        document.getElementById('addFundsModal').classList.remove('hidden');
+    }
+    
+    function hideAddFundsModal() {
+        document.getElementById('addFundsModal').classList.add('hidden');
+        document.getElementById('addFundsForm').reset();
+    }
+    
+    document.getElementById('addFundsForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const amount = formData.get('amount');
+        
+        fetch('/api/wallet/add-funds/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ amount: parseFloat(amount) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Initialize Stripe payment
+                stripe.confirmPayment({
+                    clientSecret: data.client_secret,
+                    confirmParams: {
+                        return_url: window.location.origin + '/wallet/detail/',
+                    },
+                }).then(function(result) {
+                    if (result.error) {
+                        showNotification(result.error.message, 'error');
+                    } else {
+                        showNotification('Payment successful!', 'success');
+                        hideAddFundsModal();
+                        location.reload();
+                    }
+                });
+            } else {
+                showNotification(data.error || 'Failed to add funds', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('An error occurred', 'error');
+        });
+    });
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}
