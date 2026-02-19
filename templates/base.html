@@ -260,6 +260,12 @@
     </footer>
     
     <!-- Global Scripts -->
+    {% if stripe_publishable_key %}
+    <script>
+        const stripe = Stripe('{{ stripe_publishable_key }}');
+    </script>
+    {% endif %}
+    
     <script>
         // Initialize Alpine.js
         document.addEventListener('alpine:init', () => {
@@ -272,32 +278,36 @@
         htmx.config.globalViewTransitions = true;
         htmx.config.scrollBehavior = 'smooth';
         
-        // Initialize Stripe
-        {% if stripe_publishable_key %}
-        const stripe = Stripe('{{ stripe_publishable_key }}');
-        {% endif %}
-        
         // Global error handling
         window.addEventListener('error', function(e) {
             console.error('Global error:', e.error);
         });
         
         // Notification system
-        function showNotification(message, type = 'info') {
+        function showNotification(message, type) {
+            type = type || 'info';
             const notification = document.createElement('div');
-            notification.className = `fixed top-20 right-4 p-4 rounded-lg shadow-xl z-50 transform transition-all duration-300 ${
-                type === 'success' ? 'bg-green-500' : 
-                type === 'error' ? 'bg-red-500' : 
-                type === 'warning' ? 'bg-yellow-500' : 
-                'bg-blue-500'
-            } text-white`;
+            var bgClass = '';
+            if (type === 'success') {
+                bgClass = 'bg-green-500';
+            } else if (type === 'error') {
+                bgClass = 'bg-red-500';
+            } else if (type === 'warning') {
+                bgClass = 'bg-yellow-500';
+            } else {
+                bgClass = 'bg-blue-500';
+            }
+            
+            notification.className = 'fixed top-20 right-4 p-4 rounded-lg shadow-xl z-50 transform transition-all duration-300 ' + bgClass + ' text-white';
             notification.textContent = message;
             
             document.body.appendChild(notification);
             
-            setTimeout(() => {
+            setTimeout(function() {
                 notification.style.opacity = '0';
-                setTimeout(() => notification.remove(), 300);
+                setTimeout(function() {
+                    notification.remove();
+                }, 300);
             }, 3000);
         }
         
