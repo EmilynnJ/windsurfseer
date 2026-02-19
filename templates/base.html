@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SoulSeer - Spiritual Guidance Platform{% endblock %}</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    
+    <!-- Stripe.js -->
+    <script src="https://js.stripe.com/v3/"></script>
+    
+    <!-- Agora SDK -->
+    <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.24.2.js"></script>
+    
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        pink: {
+                            50: '#fdf2f8',
+                            100: '#fce7f3',
+                            200: '#fbcfe8',
+                            300: '#f9a8d4',
+                            400: '#f472b6',
+                            500: '#ec4899',
+                            600: '#db2777',
+                            700: '#be185d',
+                            800: '#9d174d',
+                            900: '#831843',
+                        },
+                        gold: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            300: '#fcd34d',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                            800: '#92400e',
+                            900: '#78350f',
+                        }
+                    },
+                    fontFamily: {
+                        'heading': ['Alex Brush', 'cursive'],
+                        'body': ['Playfair Display', 'serif'],
+                    },
+                    backgroundImage: {
+                        'celestial': 'url("https://i.postimg.cc/sXdsKGTK/DALL-E-2025-.6-o6-14-56-29-A-vivid-ethereal-background-image-design-for-a-psychic-reading-app.webp")',
+                        'hero': 'url("https://i.postimg.cc/tRLSgCPb/HERO-IMAGE-1.jpg")',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        .font-heading {
+            font-family: 'Alex Brush', cursive;
+            color: #ec4899;
+        }
+        
+        .font-body {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .celestial-bg {
+            background-image: url('https://i.postimg.cc/sXdsKGTK/DALL-E-2025-.6-o6-14-56-29-A-vivid-ethereal-background-image-design-for-a-psychic-reading-app.webp');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        
+        .ethereal-glow {
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+        }
+        
+        .gold-accent {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        }
+        
+        .pink-gradient {
+            background: linear-gradient(135deg, #ec4899, #db2777);
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="font-body bg-black text-white min-h-screen celestial-bg">
+    
+    <!-- Navigation -->
+    <nav class="bg-black/90 backdrop-blur-md border-b border-pink-500/20 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="{% url 'home' %}" class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-gradient-to-r from-pink-500 to-gold-500 rounded-full"></div>
+                        <h1 class="font-heading text-2xl">SoulSeer</h1>
+                    </a>
+                </div>
+                
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="{% url 'home' %}" class="text-white hover:text-pink-400 transition-colors">Home</a>
+                    <a href="{% url 'readers' %}" class="text-white hover:text-pink-400 transition-colors">Readers</a>
+                    <a href="{% url 'live' %}" class="text-white hover:text-pink-400 transition-colors">Live</a>
+                    <a href="{% url 'shop' %}" class="text-white hover:text-pink-400 transition-colors">Shop</a>
+                    <a href="{% url 'community' %}" class="text-white hover:text-pink-400 transition-colors">Community</a>
+                    <a href="{% url 'messages' %}" class="text-white hover:text-pink-400 transition-colors">Messages</a>
+                    <a href="{% url 'about' %}" class="text-white hover:text-pink-400 transition-colors">About</a>
+                </div>
+                
+                <!-- User Menu -->
+                <div class="flex items-center space-x-4">
+                    {% if user.is_authenticated %}
+                        <!-- Wallet Balance -->
+                        <div class="flex items-center space-x-2 bg-pink-500/20 px-3 py-1 rounded-full">
+                            <span class="text-gold-400">${{ wallet.balance|default:"0.00" }}</span>
+                        </div>
+                        
+                        <!-- Profile Dropdown -->
+                        <div x-data="{ open: false }" class="relative">
+                            <button @click="open = !open" class="flex items-center space-x-2 text-white hover:text-pink-400 transition-colors">
+                                {% if user.profile_image %}
+                                    <img src="{{ user.profile_image.url }}" alt="Profile" class="w-8 h-8 rounded-full">
+                                {% else %}
+                                    <div class="w-8 h-8 bg-gradient-to-r from-pink-500 to-gold-500 rounded-full flex items-center justify-center">
+                                        <span class="text-white text-sm">{{ user.first_name.0|default:u }}</span>
+                                    </div>
+                                {% endif %}
+                                <span>{{ user.first_name|default:user.email }}</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            
+                            <div x-show="open" @click.away="open = false" x-transition class="absolute right-0 mt-2 w-48 bg-black/90 backdrop-blur-md border border-pink-500/20 rounded-lg shadow-xl">
+                                <a href="{% url 'dashboard' %}" class="block px-4 py-2 text-white hover:bg-pink-500/20 transition-colors">Dashboard</a>
+                                <a href="{% url 'profile' %}" class="block px-4 py-2 text-white hover:bg-pink-500/20 transition-colors">Profile</a>
+                                <a href="{% url 'wallet:detail' %}" class="block px-4 py-2 text-white hover:bg-pink-500/20 transition-colors">Wallet</a>
+                                {% if user.role == 'reader' %}
+                                    <a href="{% url 'accounts:reader-profile' %}" class="block px-4 py-2 text-white hover:bg-pink-500/20 transition-colors">Reader Profile</a>
+                                {% endif %}
+                                <hr class="border-pink-500/20 my-1">
+                                <a href="{% url 'auth0_logout' %}" class="block px-4 py-2 text-white hover:bg-pink-500/20 transition-colors">Logout</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'auth0_login' %}" class="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg transition-colors">
+                            Login
+                        </a>
+                        <a href="{% url 'auth0_login' %}" class="border border-pink-500 text-pink-400 hover:bg-pink-500/20 px-4 py-2 rounded-lg transition-colors">
+                            Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+                
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden">
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-white hover:text-pink-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div x-show="mobileMenuOpen" x-transition class="md:hidden bg-black/90 backdrop-blur-md border-b border-pink-500/20">
+            <div class="px-4 py-2 space-y-1">
+                <a href="{% url 'home' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Home</a>
+                <a href="{% url 'readers' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Readers</a>
+                <a href="{% url 'live' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Live</a>
+                <a href="{% url 'shop' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Shop</a>
+                <a href="{% url 'community' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Community</a>
+                <a href="{% url 'messages' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">Messages</a>
+                <a href="{% url 'about' %}" class="block px-3 py-2 text-white hover:bg-pink-500/20 rounded-lg">About</a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="min-h-screen">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-black/90 backdrop-blur-md border-t border-pink-500/20 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Logo and Description -->
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-r from-pink-500 to-gold-500 rounded-full"></div>
+                        <h2 class="font-heading text-2xl">SoulSeer</h2>
+                    </div>
+                    <p class="text-gray-400 mb-4">
+                        At SoulSeer, we are dedicated to providing ethical, compassionate, and judgment-free spiritual guidance. Our mission is twofold: to offer clients genuine, heart-centered readings and to uphold fair, ethical standards for our readers.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-pink-400 hover:text-pink-300 transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                        </a>
+                        <a href="#" class="text-pink-400 hover:text-pink-300 transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
+                        </a>
+                        <a href="#" class="text-pink-400 hover:text-pink-300 transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zM5.838 12a6.162 6.162 0 1112.324 0 6.162 6.162 0 01-12.324 0zM12 16a4 4 0 110-8 4 4 0 010 8zm4.965-10.405a1.44 1.44 0 112.881.001 1.44 1.44 0 01-2.881-.001z"/></svg>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h3 class="font-heading text-xl text-pink-400 mb-4">Quick Links</h3>
+                    <ul class="space-y-2">
+                        <li><a href="{% url 'readers' %}" class="text-gray-400 hover:text-pink-400 transition-colors">Find Readers</a></li>
+                        <li><a href="{% url 'live' %}" class="text-gray-400 hover:text-pink-400 transition-colors">Live Streams</a></li>
+                        <li><a href="{% url 'shop' %}" class="text-gray-400 hover:text-pink-400 transition-colors">Shop</a></li>
+                        <li><a href="{% url 'community' %}" class="text-gray-400 hover:text-pink-400 transition-colors">Community</a></li>
+                        <li><a href="{% url 'help' %}" class="text-gray-400 hover:text-pink-400 transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Support -->
+                <div>
+                    <h3 class="font-heading text-xl text-pink-400 mb-4">Support</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-pink-400 transition-colors">Contact Us</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-pink-400 transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-pink-400 transition-colors">Terms of Service</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-pink-400 transition-colors">FAQ</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-pink-400 transition-colors">Become a Reader</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-pink-500/20 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2026 SoulSeer. All rights reserved. Made with 💜 by Emilynn</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Global Scripts -->
+    <script>
+        // Initialize Alpine.js
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('mobileMenuOpen', () => ({
+                open: false
+            }));
+        });
+        
+        // HTMX Configuration
+        htmx.config.globalViewTransitions = true;
+        htmx.config.scrollBehavior = 'smooth';
+        
+        // Initialize Stripe
+        {% if stripe_publishable_key %}
+        const stripe = Stripe('{{ stripe_publishable_key }}');
+        {% endif %}
+        
+        // Global error handling
+        window.addEventListener('error', function(e) {
+            console.error('Global error:', e.error);
+        });
+        
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 p-4 rounded-lg shadow-xl z-50 transform transition-all duration-300 ${
+                type === 'success' ? 'bg-green-500' : 
+                type === 'error' ? 'bg-red-500' : 
+                type === 'warning' ? 'bg-yellow-500' : 
+                'bg-blue-500'
+            } text-white`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        // Global notification function
+        window.showNotification = showNotification;
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,57 @@
+services:
+  # Web Service
+  - type: web
+    name: soulseer-web
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
+    startCommand: "gunicorn soulseer.wsgi:application --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: soulseer.settings.production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soulseer-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: soulseer-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: false
+
+  # Worker Service for Celery
+  - type: worker
+    name: soulseer-worker
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "celery -A soulseer worker --loglevel=info"
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: soulseer.settings.production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: soulseer-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: soulseer-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+
+databases:
+  - name: soulseer-db
+    databaseName: soulseer
+    user: soulseer
+
+services:
+  - type: redis
+    name: soulseer-redis
+    plan: free
+    ipAllowList: []

@@ -1,0 +1,10 @@
+build:
+  languages:
+    - python
+
+run:
+  web: gunicorn soulseer.wsgi:application --bind 0.0.0.0:$PORT
+  worker: celery -A soulseer worker --loglevel=info
+
+env:
+  DJANGO_SETTINGS_MODULE: soulseer.settings.production

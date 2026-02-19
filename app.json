@@ -1,0 +1,133 @@
+{
+  "name": "Soulseer",
+  "description": "Spiritual readings and consultations platform",
+  "keywords": ["django", "spiritual", "readings", "consultations"],
+  "website": "https://soulseer.com",
+  "repository": "https://github.com/yourusername/soulseer",
+  "logo": "https://soulseer.com/logo.png",
+  "success_url": "/dashboard",
+  "env": {
+    "DJANGO_SETTINGS_MODULE": {
+      "description": "Django settings module",
+      "value": "soulseer.settings.production",
+      "required": true
+    },
+    "SECRET_KEY": {
+      "description": "Django secret key",
+      "generator": "secret"
+    },
+    "DEBUG": {
+      "description": "Debug mode",
+      "value": "False",
+      "required": false
+    },
+    "DATABASE_URL": {
+      "description": "PostgreSQL database URL",
+      "required": true
+    },
+    "REDIS_URL": {
+      "description": "Redis URL for caching and Celery",
+      "required": true
+    },
+    "AUTH0_DOMAIN": {
+      "description": "Auth0 domain",
+      "required": true
+    },
+    "AUTH0_CLIENT_ID": {
+      "description": "Auth0 client ID",
+      "required": true
+    },
+    "AUTH0_CLIENT_SECRET": {
+      "description": "Auth0 client secret",
+      "required": true
+    },
+    "AUTH0_API_AUDIENCE": {
+      "description": "Auth0 API audience",
+      "required": true
+    },
+    "AUTH0_CALLBACK_URL": {
+      "description": "Auth0 callback URL",
+      "value": "https://yourapp.herokuapp.com/callback/auth0",
+      "required": true
+    },
+    "AUTH0_LOGOUT_URL": {
+      "description": "Auth0 logout URL",
+      "value": "https://yourapp.herokuapp.com",
+      "required": true
+    },
+    "STRIPE_PUBLISHABLE_KEY": {
+      "description": "Stripe publishable key",
+      "required": true
+    },
+    "STRIPE_SECRET_KEY": {
+      "description": "Stripe secret key",
+      "required": true
+    },
+    "STRIPE_WEBHOOK_SECRET": {
+      "description": "Stripe webhook secret",
+      "required": true
+    },
+    "STRIPE_CONNECT_CLIENT_ID": {
+      "description": "Stripe Connect client ID",
+      "required": true
+    },
+    "AGORA_APP_ID": {
+      "description": "Agora app ID",
+      "required": true
+    },
+    "AGORA_APP_CERTIFICATE": {
+      "description": "Agora app certificate",
+      "required": true
+    },
+    "USE_S3": {
+      "description": "Use S3 storage",
+      "value": "False",
+      "required": false
+    },
+    "AWS_ACCESS_KEY_ID": {
+      "description": "AWS access key ID",
+      "required": false
+    },
+    "AWS_SECRET_ACCESS_KEY": {
+      "description": "AWS secret access key",
+      "required": false
+    },
+    "AWS_STORAGE_BUCKET_NAME": {
+      "description": "AWS S3 bucket name",
+      "required": false
+    },
+    "AWS_S3_ENDPOINT_URL": {
+      "description": "AWS S3 endpoint URL",
+      "required": false
+    },
+    "SENTRY_DSN": {
+      "description": "Sentry DSN for error tracking",
+      "required": false
+    }
+  },
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    },
+    "worker": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:hobby-dev",
+      "as": "DATABASE"
+    },
+    {
+      "plan": "heroku-redis:hobby-dev",
+      "as": "REDIS"
+    }
+  ],
+  "buildpacks": [
+    {
+      "url": "heroku/python"
+    }
+  ]
+}
