@@ -190,7 +190,7 @@ if USE_S3:
     AWS_S3_ENDPOINT_URL = config('AWS_S3_ENDPOINT_URL', default='')
     DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
 
-# Logging Configuration
+# Logging Configuration - console only (required for cloud/Fly.io deployments)
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -201,12 +201,6 @@ LOGGING = {
         },
     },
     'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.FileHandler',
-            'filename': BASE_DIR / 'logs' / 'soulseer.log',
-            'formatter': 'verbose',
-        },
         'console': {
             'level': 'INFO',
             'class': 'logging.StreamHandler',
@@ -214,7 +208,7 @@ LOGGING = {
         },
     },
     'root': {
-        'handlers': ['console', 'file'],
+        'handlers': ['console'],
         'level': 'INFO',
     },
 }

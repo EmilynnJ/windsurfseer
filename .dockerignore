@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Git
 .git
 .gitignore
@@ -95,7 +94,7 @@ celerybeat.pid
 fly.toml.backup
 fly-local.toml
 
-# Deployment scripts (keep in repo but don't copy to container)
+# Deployment scripts
 scripts/local-*
 scripts/dev-*
 
@@ -106,8 +105,3 @@ docs/_build/
 *.tmp
 *.temp
 .cache/
-=======
-fly.toml
-.git/
-*.sqlite3
->>>>>>> 5c7559a7d20299d8701797733a20e46f7ceb6cda
